@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "conditionalbarriers",
+  "version": "${version}",
+  "name": "ConditionalBarriers",
+  "description": "Allows players to pass through barrier blocks based on configurable rules or API conditions.",
+  "authors": [
+    "crawkatt"
+  ],
+  "contact": {},
+  "license": "All-Rights-Reserved",
+  "icon": "assets/conditionalbarriers/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-datagen": [
+      "com.crawkatt.conditionalbarriers.client.ConditionalBarriersDataGenerator"
+    ],
+    "client": [
+      "com.crawkatt.conditionalbarriers.client.ConditionalBarriersClient"
+    ],
+    "main": [
+      "com.crawkatt.conditionalbarriers.ConditionalBarriers"
+    ]
+  },
+  "mixins": [
+    "conditionalbarriers.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_version}"
+  }
+}
