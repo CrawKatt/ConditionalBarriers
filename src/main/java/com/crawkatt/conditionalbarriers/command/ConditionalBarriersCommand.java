@@ -1,7 +1,6 @@
 package com.crawkatt.conditionalbarriers.command;
 
 import com.crawkatt.conditionalbarriers.api.ConditionalBarriersApi;
-import com.crawkatt.conditionalbarriers.internal.BarrierAccessService;
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.command.CommandRegistryAccess;
 import net.minecraft.server.command.CommandManager;
@@ -14,8 +13,8 @@ public final class ConditionalBarriersCommand {
 
     public static void register(
             CommandDispatcher<ServerCommandSource> dispatcher,
-            CommandRegistryAccess ignored,
-            CommandManager.RegistrationEnvironment ignored2
+            CommandRegistryAccess registryAccess,
+            CommandManager.RegistrationEnvironment environment
     ) {
         dispatcher.register(
                 CommandManager.literal("conditionalbarriers")
@@ -34,12 +33,12 @@ public final class ConditionalBarriersCommand {
     }
 
     private static int setEnabled(ServerCommandSource source, boolean enabled) {
-        BarrierAccessService.setBarriersEnabled(source.getServer(), enabled);
+        ConditionalBarriersApi.setEnabled(source.getServer(), enabled);
         source.sendFeedback(
                 () -> Text.literal(
                         enabled
-                                ? "Conditional Barriers enabled: Barriers enforce access rules."
-                                : "Conditional Barriers disabled: Barriers are now solid."
+                                ? "Conditional Barriers enabled: access rules are active."
+                                : "Conditional Barriers disabled: Barriers are solid."
                 ),
                 true
         );
@@ -47,12 +46,12 @@ public final class ConditionalBarriersCommand {
     }
 
     private static int showStatus(ServerCommandSource source) {
-        boolean enabled = ConditionalBarriersApi.areBarriersEnabled();
+        boolean enabled = ConditionalBarriersApi.isEnabled();
         source.sendFeedback(
                 () -> Text.literal(
                         enabled
-                                ? "Status: ENABLED (Barriers enforce access rules)."
-                                : "Status: DISABLED (Barriers are solid)."
+                                ? "Status: ENABLED (access rules are active)."
+                                : "Status: DISABLED (barriers are solid)."
                 ),
                 false
         );
@@ -61,7 +60,7 @@ public final class ConditionalBarriersCommand {
 
     private static int reloadConfig(ServerCommandSource source) {
         ConditionalBarriersApi.reloadConfig();
-        source.sendFeedback(() -> Text.literal("Conditional Barriers settings have been reloaded."), true);
+        source.sendFeedback(() -> Text.literal("Conditional Barriers configuration reloaded."), true);
         return 1;
     }
 }

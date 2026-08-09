@@ -1,19 +1,19 @@
 package com.crawkatt.conditionalbarriers.config;
 
+import com.crawkatt.conditionalbarriers.access.PlayerBarrierAccess;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
-public final class ConditionalBarriersConfig {
+public final class BarrierConfig {
     public boolean defaultPassable = false;
     public List<Rule> rules = new ArrayList<>();
 
-    public static ConditionalBarriersConfig createDefault() {
-        ConditionalBarriersConfig config = new ConditionalBarriersConfig();
+    public static BarrierConfig defaults() {
+        BarrierConfig config = new BarrierConfig();
         config.rules.add(Rule.allow(RuleType.SPECTATOR));
         config.rules.add(Rule.allow(RuleType.CREATIVE));
         return config;
@@ -25,10 +25,8 @@ public final class ConditionalBarriersConfig {
             return;
         }
 
-        rules.removeIf(Objects::isNull);
-        for (Rule rule : rules) {
-            rule.normalize();
-        }
+        rules.removeIf(rule -> rule == null);
+        rules.forEach(Rule::normalize);
     }
 
     public boolean isPassableFor(PlayerEntity player) {
@@ -65,7 +63,6 @@ public final class ConditionalBarriersConfig {
         public static Rule allow(RuleType type) {
             Rule rule = new Rule();
             rule.type = type;
-            rule.action = RuleAction.ALLOW;
             return rule;
         }
 
@@ -73,29 +70,33 @@ public final class ConditionalBarriersConfig {
             if (type == null) {
                 type = RuleType.CREATIVE;
             }
-
             if (action == null) {
                 action = RuleAction.ALLOW;
             }
-
             if (value == null) {
                 value = "";
             }
-
-            if (operatorLevel < 0) {
-                operatorLevel = 0;
-            }
+            operatorLevel = Math.max(0, operatorLevel);
         }
 
         public boolean matches(PlayerEntity player) {
             return switch (type) {
                 case CREATIVE -> player.isCreative();
                 case SPECTATOR -> player.isSpectator();
-                case OPERATOR_LEVEL -> player instanceof ServerPlayerEntity serverPlayer && serverPlayer.hasPermissionLevel(operatorLevel);
+                case OPERATOR_LEVEL -> hasOperatorLevel(player);
                 case PLAYER_NAME -> matchesText(player.getGameProfile().getName(), value, caseSensitive);
                 case PLAYER_UUID -> matchesUuid(player.getUuid(), value);
                 case SCOREBOARD_TAG -> !value.isBlank() && player.getCommandTags().contains(value);
             };
+        }
+
+        private boolean hasOperatorLevel(PlayerEntity player) {
+            if (player instanceof ServerPlayerEntity serverPlayer) {
+                return serverPlayer.hasPermissionLevel(operatorLevel);
+            }
+
+            return player instanceof PlayerBarrierAccess state
+                    && state.conditionalbarriers$getPermissionLevel() >= operatorLevel;
         }
 
         private static boolean matchesText(String actual, String expected, boolean caseSensitive) {

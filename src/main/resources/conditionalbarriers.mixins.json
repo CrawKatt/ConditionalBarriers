@@ -4,16 +4,10 @@
   "package": "com.crawkatt.conditionalbarriers.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "BarrierCollisionMixin",
-    "BarrierSuffocationMixin",
+    "BarrierBlockMixin",
     "PlayerEntityMixin"
-  ],
-  "client": [
   ],
   "injectors": {
     "defaultRequire": 1
-  },
-  "overwrites": {
-    "requireAnnotations": true
   }
 }

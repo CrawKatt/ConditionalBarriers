@@ -7,17 +7,9 @@
   "authors": [
     "crawkatt"
   ],
-  "contact": {},
   "license": "All-Rights-Reserved",
-  "icon": "assets/conditionalbarriers/icon.png",
   "environment": "*",
   "entrypoints": {
-    "fabric-datagen": [
-      "com.crawkatt.conditionalbarriers.client.ConditionalBarriersDataGenerator"
-    ],
-    "client": [
-      "com.crawkatt.conditionalbarriers.client.ConditionalBarriersClient"
-    ],
     "main": [
       "com.crawkatt.conditionalbarriers.ConditionalBarriers"
     ]

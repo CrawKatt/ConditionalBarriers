@@ -1,6 +1,6 @@
 package com.crawkatt.conditionalbarriers.mixin;
 
-import com.crawkatt.conditionalbarriers.internal.BarrierAccessService;
+import com.crawkatt.conditionalbarriers.core.BarrierAccessController;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -18,34 +18,38 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(AbstractBlock.AbstractBlockState.class)
-public abstract class BarrierCollisionMixin {
+public abstract class BarrierBlockMixin {
     @Inject(
             method = "getCollisionShape(Lnet/minecraft/world/BlockView;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/ShapeContext;)Lnet/minecraft/util/shape/VoxelShape;",
             at = @At("HEAD"),
             cancellable = true
     )
-    private void conditionalbarriers$customBarrierCollision(
+    private void conditionalbarriers$collision(
             BlockView world,
-            BlockPos pos,
+            BlockPos position,
             ShapeContext context,
-            CallbackInfoReturnable<VoxelShape> cir
+            CallbackInfoReturnable<VoxelShape> callback
     ) {
         BlockState state = (BlockState) (Object) this;
-        if (!state.isOf(Blocks.BARRIER)) {
-            return;
-        }
-
-        if (!(context instanceof EntityShapeContext entityContext)) {
+        if (!state.isOf(Blocks.BARRIER) || !(context instanceof EntityShapeContext entityContext)) {
             return;
         }
 
         Entity entity = entityContext.getEntity();
-        if (!(entity instanceof PlayerEntity player)) {
-            return;
+        if (entity instanceof PlayerEntity player && BarrierAccessController.canPass(player, world, position)) {
+            callback.setReturnValue(VoxelShapes.empty());
         }
+    }
 
-        if (BarrierAccessService.canPlayerPassBarrier(player, world, pos)) {
-            cir.setReturnValue(VoxelShapes.empty());
+    @Inject(method = "shouldSuffocate", at = @At("HEAD"), cancellable = true)
+    private void conditionalbarriers$noSuffocation(
+            BlockView world,
+            BlockPos position,
+            CallbackInfoReturnable<Boolean> callback
+    ) {
+        BlockState state = (BlockState) (Object) this;
+        if (state.isOf(Blocks.BARRIER)) {
+            callback.setReturnValue(false);
         }
     }
 }

@@ -3,6 +3,7 @@ package com.crawkatt.conditionalbarriers.config;
 import com.crawkatt.conditionalbarriers.ConditionalBarriers;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
@@ -13,7 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 
-public final class ConditionalBarriersConfigManager {
+public final class BarrierConfigManager {
     private static final Gson GSON = new GsonBuilder()
             .setPrettyPrinting()
             .disableHtmlEscaping()
@@ -23,47 +24,42 @@ public final class ConditionalBarriersConfigManager {
             .getConfigDir()
             .resolve(ConditionalBarriers.MOD_ID + ".json");
 
-    private static ConditionalBarriersConfig config = ConditionalBarriersConfig.createDefault();
+    private static volatile BarrierConfig config = BarrierConfig.defaults();
 
-    private ConditionalBarriersConfigManager() {
+    private BarrierConfigManager() {
     }
 
     public static synchronized void load() {
         if (Files.notExists(CONFIG_PATH)) {
-            ConditionalBarriersConfig defaults = ConditionalBarriersConfig.createDefault();
-            defaults.normalize();
-            config = defaults;
-            writeConfig(defaults);
+            config = BarrierConfig.defaults();
+            write(config);
             return;
         }
 
         try (Reader reader = Files.newBufferedReader(CONFIG_PATH, StandardCharsets.UTF_8)) {
-            ConditionalBarriersConfig loaded = GSON.fromJson(reader, ConditionalBarriersConfig.class);
+            BarrierConfig loaded = GSON.fromJson(reader, BarrierConfig.class);
             if (loaded == null) {
-                ConditionalBarriers.LOGGER.warn("Configuration file was empty, regenerating {}", CONFIG_PATH);
-                ConditionalBarriersConfig defaults = ConditionalBarriersConfig.createDefault();
-                defaults.normalize();
-                config = defaults;
-                writeConfig(defaults);
+                ConditionalBarriers.LOGGER.warn("Configuration {} is empty; using defaults", CONFIG_PATH);
+                config = BarrierConfig.defaults();
                 return;
             }
 
             loaded.normalize();
             config = loaded;
-        } catch (IOException exception) {
-            ConditionalBarriers.LOGGER.error("Failed to read config file {}", CONFIG_PATH, exception);
+        } catch (IOException | JsonParseException exception) {
+            ConditionalBarriers.LOGGER.error("Failed to read configuration {}; keeping the previous configuration", CONFIG_PATH, exception);
         }
     }
 
-    public static synchronized void reload() {
+    public static void reload() {
         load();
     }
 
-    public static synchronized ConditionalBarriersConfig getConfig() {
+    public static BarrierConfig get() {
         return config;
     }
 
-    private static void writeConfig(ConditionalBarriersConfig value) {
+    private static void write(BarrierConfig value) {
         try {
             Files.createDirectories(CONFIG_PATH.getParent());
             try (Writer writer = Files.newBufferedWriter(
@@ -76,7 +72,7 @@ public final class ConditionalBarriersConfigManager {
                 GSON.toJson(value, writer);
             }
         } catch (IOException exception) {
-            ConditionalBarriers.LOGGER.error("Failed to write config file {}", CONFIG_PATH, exception);
+            ConditionalBarriers.LOGGER.error("Failed to write configuration {}", CONFIG_PATH, exception);
         }
     }
 }
